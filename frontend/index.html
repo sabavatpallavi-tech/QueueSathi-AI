@@ -1,0 +1,44 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueueSathi AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>QueueSathi AI</h1>
+        <p>Smart Queue Management System</p>
+    </header>
+
+    <main>
+        <section class="booking-box">
+            <h2>Get Your Token</h2>
+            <p>Save time. Skip the waiting line.</p>
+
+            <form id="tokenForm">
+                <label for="customerName">Your Name</label>
+                <input type="text" id="customerName"
+                       placeholder="Enter your name" required>
+
+                <label for="service">Select Service</label>
+                <select id="service" required>
+                    <option value="">Choose a service</option>
+                    <option value="Bank">Bank</option>
+                    <option value="Hospital">Hospital</option>
+                    <option value="Government Office">Government Office</option>
+                </select>
+
+                <button type="submit">Get My Token</button>
+            </form>
+
+            <div id="result"></div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
