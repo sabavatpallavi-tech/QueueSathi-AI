@@ -53,27 +53,27 @@ public class SarvamController {
             languageCode = "en-IN";
         }
 
-        Map<String, String> supportedLanguages = Map.of(
-                "English", "en-IN",
-                "Telugu", "te-IN",
-                "Hindi", "hi-IN"
-        );
+        if (!languageCode.equals("en-IN")
+                && !languageCode.equals("te-IN")
+                && !languageCode.equals("hi-IN")) {
 
-        if (!supportedLanguages.containsValue(languageCode)) {
             return ResponseEntity.badRequest().body(
                     Map.of("message", "Unsupported language code.")
             );
         }
 
+        String speaker = languageCode.equals("te-IN")
+                ? "kavitha_te_conversation"
+                : "shubh_enhi_ads";
+
         Map<String, Object> body = Map.of(
                 "text", text,
                 "language_code", languageCode,
                 "model", "bulbul:v4-flash",
-                "speaker", "shubh_enhi_ads"
+                "speaker", speaker
         );
 
         try {
-
             Map response = restClient.post()
                     .uri("/text-to-speech")
                     .header("api-subscription-key", apiKey)
@@ -85,7 +85,6 @@ public class SarvamController {
             return ResponseEntity.ok(response);
 
         } catch (RestClientResponseException exception) {
-
             return ResponseEntity.status(exception.getStatusCode()).body(
                     Map.of(
                             "message", "Sarvam API request failed.",
@@ -94,7 +93,6 @@ public class SarvamController {
             );
 
         } catch (Exception exception) {
-
             return ResponseEntity.internalServerError().body(
                     Map.of(
                             "message", "Unable to generate speech.",
