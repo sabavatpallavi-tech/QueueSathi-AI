@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueueSathi AI - Customer Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h2 {
+            margin: 0;
+            color: #38bdf8;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            background: #dc2626;
+            padding: 10px 16px;
+            border-radius: 7px;
+        }
+
+        .welcome {
+            text-align: center;
+            padding: 40px 15px 20px;
+        }
+
+        .welcome h1 {
+            color: #1e3a8a;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1100px;
+            margin: 25px auto;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        .card .icon {
+            font-size: 38px;
+        }
+
+        .card h3 {
+            margin: 12px 0 8px;
+            color: #1e3a8a;
+        }
+
+        .card p {
+            color: #64748b;
+            font-size: 14px;
+            min-height: 40px;
+            line-height: 1.5;
+        }
+
+        .card a {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 11px 18px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+
+        .card a:hover {
+            background: #1d4ed8;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>🎟️ QueueSathi AI</h2>
+        <a href="login.html">Logout</a>
+    </header>
+
+    <section class="welcome">
+        <h1>Customer Dashboard</h1>
+        <p>
+            Welcome to QueueSathi AI!<br>
+            Book your token, avoid long queues and track your waiting time.
+        </p>
+    </section>
+
+    <main class="dashboard">
+
+        <div class="card">
+            <div class="icon">🎫</div>
+            <h3>Book a Token</h3>
+            <p>Generate your queue token by selecting a service.</p>
+            <a href="index.html">Book Token</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🎤</div>
+            <h3>Voice Booking</h3>
+            <p>Book your token using voice interaction.</p>
+            <a href="voice-booking.html">Start Voice Booking</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🤖</div>
+            <h3>AI Assistant</h3>
+            <p>Chat with our AI assistant for help and token booking.</p>
+            <a href="chatbot.html">Open Chatbot</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🔍</div>
+            <h3>Track Your Token</h3>
+            <p>Check your token status and estimated waiting time.</p>
+            <a href="track.html">Track Token</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">📺</div>
+            <h3>Live Queue</h3>
+            <p>View the current queue and serving status.</p>
+            <a href="display.html">View Live Queue</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🌐</div>
+            <h3>Language Translation</h3>
+            <p>Translate messages into supported Indian languages.</p>
+            <a href="mayura-test.html">Translate</a>
+        </div>
+
+        <div class="card">
+            <div class="icon">🗣️</div>
+            <h3>Speech Recognition</h3>
+            <p>Convert your speech into text using AI.</p>
+            <a href="saaras-test.html">Start Recognition</a>
+        </div>
+
+    </main>
+
+    <footer>
+        QueueSathi AI | Smart Queue Management System
+    </footer>
+
+</body>
+</html>
