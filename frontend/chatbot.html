@@ -1,0 +1,874 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueueSathi AI - Voice Chatbot</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 650px;
+            height: 88vh;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 5px 25px #0002;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: #155e75;
+            color: white;
+            padding: 20px;
+        }
+
+        .header h2 {
+            margin: 0 0 6px;
+        }
+
+        .header p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 15px;
+            border-radius: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .bot {
+            background: #e0f2fe;
+            align-self: flex-start;
+            color: #123;
+        }
+
+        .user {
+            background: #155e75;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+            align-self: flex-start;
+            padding: 15px;
+            border-radius: 12px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            padding: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 12px 16px;
+            background: #155e75;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .mic-button {
+            background: #15803d;
+            min-width: 75px;
+        }
+
+        .status {
+            padding: 0 16px 10px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        @media(max-width: 480px) {
+            .input-area {
+                gap: 5px;
+                padding: 10px;
+            }
+
+            button {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="chat-container">
+
+    <div class="header">
+        <h2>🤖 QueueSathi AI</h2>
+        <p>Your smart multilingual queue assistance chatbot</p>
+    </div>
+
+    <div class="messages" id="messages">
+        <div class="message bot">
+            Hello! Welcome to QueueSathi AI.
+
+            I can help you book tokens for:
+
+            🏦 Bank
+            🏥 Hospital
+            🏢 Government Office
+
+            Type your message or tap the microphone and speak in English, Telugu or Hindi.
+        </div>
+    </div>
+
+    <div class="status" id="status">
+        Powered by Sarvam AI
+    </div>
+
+    <div class="input-area">
+
+        <button
+            class="mic-button"
+            id="micButton"
+            onclick="toggleRecording()">
+            🎙️
+        </button>
+
+        <input
+            type="text"
+            id="userInput"
+            placeholder="Type or speak your message..."
+            autocomplete="off"
+        >
+
+        <button id="sendButton" onclick="sendMessage()">
+            Send
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const API_URL = "http://localhost:8080";
+
+const messages = document.getElementById("messages");
+const userInput = document.getElementById("userInput");
+const sendButton = document.getElementById("sendButton");
+const micButton = document.getElementById("micButton");
+const statusText = document.getElementById("status");
+
+let bookingStep = null;
+let selectedService = null;
+
+let mediaRecorder;
+let audioChunks = [];
+let microphoneStream;
+
+let currentLanguageCode = "en-IN";
+let currentAudio = null;
+
+
+// Add a message to the chat
+function addMessage(text, sender) {
+
+    const message = document.createElement("div");
+
+    message.className = "message " + sender;
+    message.textContent = text;
+
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+
+    return message;
+}
+
+
+// Add a bot reply and speak it using Bulbul
+async function addBotMessage(text) {
+
+    addMessage(text, "bot");
+
+    await speakText(text, currentLanguageCode);
+}
+
+
+// Detect language
+function detectLanguage(text) {
+
+    if (/[\u0C00-\u0C7F]/.test(text)) {
+        return "te-IN";
+    }
+
+    if (/[\u0900-\u097F]/.test(text)) {
+        return "hi-IN";
+    }
+
+    return "en-IN";
+}
+
+
+// Detect service
+function detectService(text) {
+
+    const value = text.toLowerCase();
+
+    if (
+        value.includes("bank") ||
+        value.includes("బ్యాంక్") ||
+        value.includes("బ్యాంకు") ||
+        value.includes("बैंक")
+    ) {
+        return "Bank";
+    }
+
+    if (
+        value.includes("hospital") ||
+        value.includes("హాస్పిటల్") ||
+        value.includes("ఆసుపత్రి") ||
+        value.includes("अस्पताल") ||
+        value.includes("हॉस्पिटल")
+    ) {
+        return "Hospital";
+    }
+
+    if (
+        value.includes("government office") ||
+        value.includes("government") ||
+        value.includes("గవర్నమెంట్") ||
+        value.includes("ప్రభుత్వ") ||
+        value.includes("कार्यालय") ||
+        value.includes("सरकारी") ||
+        value.includes("सरकार")
+    ) {
+        return "Government Office";
+    }
+
+    return null;
+}
+
+
+// Detect booking request
+function isBookingRequest(text) {
+
+    const value = text.toLowerCase();
+
+    return (
+        value.includes("token") ||
+        value.includes("book") ||
+        value.includes("booking") ||
+        value.includes("టోకెన్") ||
+        value.includes("टोकन") ||
+        value.includes("కావాలి") ||
+        value.includes("चाहिए")
+    );
+}
+
+
+// Clean a spoken name
+function cleanCustomerName(text) {
+
+    let name = text.trim();
+
+    name = name.replace(
+        /^(my name is|i am|this is)\s+/i,
+        ""
+    );
+
+    name = name.replace(
+        /^నా పేరు\s*/,
+        ""
+    );
+
+    name = name.replace(
+        /^मेरा नाम(?: है)?\s*/i,
+        ""
+    );
+
+    return name.replace(/[.,!?।]/g, "").trim();
+}
+
+
+// Book token in MySQL through Spring Boot
+async function bookToken(customerName) {
+
+    statusText.textContent = "Booking your token...";
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/token",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    customerName: customerName,
+                    service: selectedService
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || data.tokenNumber === undefined) {
+
+            throw new Error(
+                data.message || "Token booking failed."
+            );
+        }
+
+        const confirmation =
+            getConfirmationMessage(
+                data.customerName || customerName,
+                data.service || selectedService,
+                data.tokenNumber,
+                currentLanguageCode
+            );
+
+        const result = document.createElement("div");
+
+        result.className = "success";
+
+        result.textContent =
+            "🎉 Token booked successfully!\n\n" +
+            "Customer: " + (data.customerName || customerName) + "\n" +
+            "Service: " + (data.service || selectedService) + "\n" +
+            "Token Number: " + data.tokenNumber + "\n" +
+            "Status: " + data.status + "\n\n" +
+            "Your token has been saved successfully!";
+
+        messages.appendChild(result);
+
+        messages.scrollTop = messages.scrollHeight;
+
+        bookingStep = null;
+        selectedService = null;
+
+        statusText.textContent = "Token booking successful!";
+
+        addMessage(
+            "Would you like to book another token or ask me something?",
+            "bot"
+        );
+
+        await speakText(confirmation, currentLanguageCode);
+
+    } catch (error) {
+
+        statusText.textContent = "Booking error";
+
+        await addBotMessage(
+            "Sorry, booking failed: " + error.message
+        );
+
+        bookingStep = null;
+        selectedService = null;
+    }
+}
+
+
+// Confirmation in the detected language
+function getConfirmationMessage(name, service, token, languageCode) {
+
+    if (languageCode === "te-IN") {
+
+        return `${name} గారు, మీ ${service} టోకెన్ నంబర్ ${token}. మీ టోకెన్ విజయవంతంగా బుక్ అయింది.`;
+    }
+
+    if (languageCode === "hi-IN") {
+
+        return `${name}, आपका ${service} टोकन नंबर ${token} है। आपका टोकन सफलतापूर्वक बुक हो गया है।`;
+    }
+
+    return `${name}, your ${service} token number is ${token}. Your token has been booked successfully.`;
+}
+
+
+// Send bot reply to Bulbul text-to-speech
+async function speakText(text, languageCode) {
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/sarvam/speak",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    text: text,
+                    languageCode: languageCode
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        if (!data.audios || !data.audios[0]) {
+            throw new Error("No audio received.");
+        }
+
+        const audioBytes = Uint8Array.from(
+            atob(data.audios[0]),
+            character => character.charCodeAt(0)
+        );
+
+        const audioBlob = new Blob(
+            [audioBytes],
+            { type: "audio/wav" }
+        );
+
+        const audioURL = URL.createObjectURL(audioBlob);
+
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+        }
+
+        currentAudio = new Audio(audioURL);
+
+        currentAudio.onended = () => {
+            URL.revokeObjectURL(audioURL);
+            currentAudio = null;
+        };
+
+        await currentAudio.play();
+
+    } catch (error) {
+
+        console.error("Bulbul voice error:", error);
+
+        statusText.textContent =
+            "Text response available. Voice announcement failed.";
+    }
+}
+
+
+// Ask Sarvam 105B chatbot
+async function askSarvamAI(text) {
+
+    statusText.textContent = "Sarvam 105B is thinking...";
+
+    const loadingMessage = addMessage(
+        "Please wait...",
+        "bot"
+    );
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/sarvam/chat",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    message: text
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.details || data.error || "Request failed"
+            );
+        }
+
+        const reply = data.reply || "No response received.";
+
+        loadingMessage.textContent = reply;
+
+        statusText.textContent = "Powered by Sarvam 105B and Bulbul";
+
+        await speakText(reply, currentLanguageCode);
+
+    } catch (error) {
+
+        loadingMessage.textContent =
+            "Sorry, something went wrong: " + error.message;
+
+        statusText.textContent = "Connection error";
+    }
+}
+
+
+// Main chatbot conversation
+async function processMessage(text) {
+
+    const lowerText = text.toLowerCase();
+
+    if (
+        lowerText === "cancel" ||
+        lowerText === "cancel booking"
+    ) {
+
+        bookingStep = null;
+        selectedService = null;
+
+        await addBotMessage(
+            "Your booking process has been cancelled. How else can I help?"
+        );
+
+        statusText.textContent = "Ready";
+
+        return;
+    }
+
+
+    // Waiting for customer name
+    if (bookingStep === "name") {
+
+        const customerName = cleanCustomerName(text);
+
+        if (customerName.length < 2 || customerName.length > 80) {
+
+            await addBotMessage(
+                "Please provide a valid name."
+            );
+
+            return;
+        }
+
+        await bookToken(customerName);
+
+        return;
+    }
+
+
+    // Waiting for service selection
+    if (bookingStep === "service") {
+
+        const service = detectService(text);
+
+        if (!service) {
+
+            await addBotMessage(
+                "Please choose Bank, Hospital or Government Office."
+            );
+
+            return;
+        }
+
+        selectedService = service;
+        bookingStep = "name";
+
+        statusText.textContent = "Waiting for your name";
+
+        await addBotMessage(
+            "Great! You selected " + service +
+            ". May I know your name?"
+        );
+
+        return;
+    }
+
+
+    // New booking request
+    if (isBookingRequest(text)) {
+
+        const service = detectService(text);
+
+        if (!service) {
+
+            bookingStep = "service";
+
+            await addBotMessage(
+                "Sure! Which token would you like?\n\n" +
+                "1. Bank\n" +
+                "2. Hospital\n" +
+                "3. Government Office"
+            );
+
+            statusText.textContent = "Waiting for service";
+
+            return;
+        }
+
+        selectedService = service;
+        bookingStep = "name";
+
+        statusText.textContent = "Waiting for your name";
+
+        await addBotMessage(
+            "Sure! You selected " + service +
+            ". May I know your name?"
+        );
+
+        return;
+    }
+
+
+    // Other questions go to Sarvam 105B
+    await askSarvamAI(text);
+}
+
+
+// Send typed or transcribed message
+async function sendMessage() {
+
+    const text = userInput.value.trim();
+
+    if (!text || sendButton.disabled) {
+        return;
+    }
+
+    addMessage(text, "user");
+
+    userInput.value = "";
+
+    sendButton.disabled = true;
+    micButton.disabled = true;
+
+    try {
+
+        await processMessage(text);
+
+    } finally {
+
+        sendButton.disabled = false;
+        micButton.disabled = false;
+
+        userInput.focus();
+
+        messages.scrollTop = messages.scrollHeight;
+    }
+}
+
+
+// Start or stop microphone recording
+async function toggleRecording() {
+
+    if (sendButton.disabled) {
+        return;
+    }
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+
+        mediaRecorder.stop();
+
+        micButton.disabled = true;
+
+        return;
+    }
+
+    try {
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            throw new Error(
+                "Microphone is unavailable. Open this page using localhost."
+            );
+        }
+
+        microphoneStream =
+            await navigator.mediaDevices.getUserMedia({
+                audio: true
+            });
+
+        audioChunks = [];
+
+        let options = {};
+
+        if (
+            MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ) {
+            options.mimeType = "audio/webm;codecs=opus";
+        }
+
+        mediaRecorder = new MediaRecorder(
+            microphoneStream,
+            options
+        );
+
+        mediaRecorder.ondataavailable = event => {
+
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = async () => {
+
+            microphoneStream.getTracks().forEach(
+                track => track.stop()
+            );
+
+            micButton.innerText = "🎙️";
+
+            const audioBlob = new Blob(
+                audioChunks,
+                {
+                    type: mediaRecorder.mimeType || "audio/webm"
+                }
+            );
+
+            try {
+
+                await sendAudio(audioBlob);
+
+            } finally {
+
+                micButton.disabled = false;
+            }
+        };
+
+        mediaRecorder.start();
+
+        micButton.innerText = "⏹️ Stop";
+
+        statusText.textContent =
+            "Listening... Speak now.";
+
+    } catch (error) {
+
+        statusText.textContent =
+            "Microphone error: " + error.message;
+
+        micButton.disabled = false;
+
+        if (microphoneStream) {
+
+            microphoneStream.getTracks().forEach(
+                track => track.stop()
+            );
+        }
+    }
+}
+
+
+// Send recording to Saaras speech-to-text
+async function sendAudio(audioBlob) {
+
+    statusText.textContent =
+        "Saaras is recognizing your speech...";
+
+    const formData = new FormData();
+
+    formData.append(
+        "file",
+        audioBlob,
+        "recording.webm"
+    );
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/sarvam/transcribe",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        if (!response.ok) {
+
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        const transcript = data.transcript || data.text;
+
+        if (!transcript) {
+
+            throw new Error("Speech transcription was empty.");
+        }
+
+        currentLanguageCode = detectLanguage(transcript);
+
+        statusText.textContent =
+            "Voice recognized successfully!";
+
+        // Put recognized speech into the chat input
+        userInput.value = transcript;
+
+        // Process it using the same chatbot booking flow
+        await sendMessage();
+
+    } catch (error) {
+
+        statusText.textContent =
+            "Speech recognition failed: " + error.message;
+
+        console.error(error);
+    }
+}
+
+
+// Enter key support
+userInput.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+});
+
+</script>
+
+</body>
+</html>

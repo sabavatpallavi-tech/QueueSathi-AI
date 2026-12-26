@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueueSathi - Mayura Translation</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            color: #164e8a;
+            text-align: center;
+        }
+
+        textarea, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            background: #164e8a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #result {
+            background: #f1f5f9;
+            padding: 15px;
+            margin-top: 20px;
+            min-height: 40px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>QueueSathi AI</h1>
+    <h2>Mayura Translation</h2>
+
+    <label>Enter your message:</label>
+
+    <textarea id="inputText" rows="4"
+        placeholder="Enter text to translate..."></textarea>
+
+    <label>Source language:</label>
+
+    <select id="sourceLanguage">
+        <option value="en-IN">English</option>
+        <option value="te-IN">Telugu</option>
+        <option value="hi-IN">Hindi</option>
+        <option value="auto">Auto Detect</option>
+    </select>
+
+    <label>Target language:</label>
+
+    <select id="targetLanguage">
+        <option value="te-IN">Telugu</option>
+        <option value="en-IN">English</option>
+        <option value="hi-IN">Hindi</option>
+    </select>
+
+    <button onclick="translateText()">Translate</button>
+
+    <h3>Translation Result:</h3>
+
+    <div id="result">Your translation will appear here.</div>
+
+    <p id="status"></p>
+
+</div>
+
+<script>
+
+async function translateText() {
+
+    const input = document.getElementById("inputText").value.trim();
+
+    const sourceLanguage =
+        document.getElementById("sourceLanguage").value;
+
+    const targetLanguage =
+        document.getElementById("targetLanguage").value;
+
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
+
+    if (!input) {
+        status.innerText = "Please enter a message.";
+        return;
+    }
+
+    status.innerText = "Translating...";
+    result.innerText = "";
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:8080/api/sarvam/translate",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    input: input,
+                    sourceLanguageCode: sourceLanguage,
+                    targetLanguageCode: targetLanguage
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.details || data.message || "Translation failed.");
+        }
+
+        result.innerText = data.translated_text;
+
+        status.innerText = "Translation successful!";
+
+    } catch (error) {
+
+        status.innerText = "Error: " + error.message;
+
+    }
+}
+
+</script>
+
+</body>
+</html>

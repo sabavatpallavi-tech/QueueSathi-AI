@@ -1,0 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueueSathi AI - Voice Booking</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px 15px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #164e8a;
+        }
+
+        p {
+            color: #555;
+        }
+
+        .mic-button {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            border: none;
+            background: #164e8a;
+            color: white;
+            font-size: 35px;
+            cursor: pointer;
+            margin: 20px;
+        }
+
+        .mic-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #status {
+            margin: 20px 0;
+            color: #164e8a;
+            font-weight: bold;
+        }
+
+        .result {
+            background: #f8fafc;
+            padding: 18px;
+            margin-top: 20px;
+            border-radius: 10px;
+            text-align: left;
+            display: none;
+        }
+
+        .result h3 {
+            color: #164e8a;
+            text-align: center;
+        }
+
+        .token {
+            font-size: 32px;
+            font-weight: bold;
+            color: #15803d;
+            text-align: center;
+        }
+
+        .error {
+            color: #dc2626 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>QueueSathi AI</h1>
+    <h2>Voice Token Booking</h2>
+
+    <p>Tap the microphone and speak in English, Telugu or Hindi.</p>
+
+    <p>మీరు మైక్రోఫోన్ నొక్కి మాట్లాడండి.</p>
+
+    <button class="mic-button" id="micButton" onclick="toggleRecording()">
+        🎙️
+    </button>
+
+    <div id="status">Click the microphone to start.</div>
+
+    <div class="result" id="result">
+        <h3>Booking Successful!</h3>
+
+        <p><b>Customer Name:</b> <span id="customerName"></span></p>
+
+        <p><b>Service:</b> <span id="serviceName"></span></p>
+
+        <p class="token">
+            Token: <span id="tokenNumber"></span>
+        </p>
+
+        <p id="confirmation"></p>
+    </div>
+
+</div>
+
+<script>
+
+const API_URL = "http://localhost:8080";
+
+let mediaRecorder;
+let audioChunks = [];
+let stream;
+
+// Start and stop recording
+async function toggleRecording() {
+
+    const button = document.getElementById("micButton");
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        button.disabled = true;
+        return;
+    }
+
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: true
+        });
+
+        audioChunks = [];
+
+        let options = {};
+
+        if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+            options.mimeType = "audio/webm;codecs=opus";
+        }
+
+        mediaRecorder = new MediaRecorder(stream, options);
+
+        mediaRecorder.ondataavailable = event => {
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = async () => {
+
+            stream.getTracks().forEach(track => track.stop());
+
+            const audioBlob = new Blob(audioChunks, {
+                type: mediaRecorder.mimeType || "audio/webm"
+            });
+
+            await sendAudio(audioBlob);
+
+            button.disabled = false;
+        };
+
+        mediaRecorder.start();
+
+        button.innerText = "⏹️";
+
+        document.getElementById("status").innerText =
+            "Listening... Speak now.";
+
+    } catch (error) {
+
+        showError("Microphone access failed: " + error.message);
+
+    }
+}
+
+// Send audio to Saaras
+async function sendAudio(audioBlob) {
+
+    document.getElementById("status").innerText =
+        "Recognizing your speech...";
+
+    const formData = new FormData();
+
+    formData.append("file", audioBlob, "recording.webm");
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/sarvam/transcribe",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        const transcript = data.transcript || data.text;
+
+        if (!transcript) {
+            throw new Error("Speech transcription was empty.");
+        }
+
+        document.getElementById("status").innerText =
+            "Voice recognition successful!";
+
+        await identifyAndBook(transcript);
+
+    } catch (error) {
+
+        showError("Speech recognition failed: " + error.message);
+
+    }
+}
+
+// Detect spoken language
+function detectLanguage(text) {
+
+    if (/[\u0C00-\u0C7F]/.test(text)) {
+        return "te-IN";
+    }
+
+    if (/[\u0900-\u097F]/.test(text)) {
+        return "hi-IN";
+    }
+
+    return "en-IN";
+}
+
+// Identify service
+function identifyService(text, languageCode) {
+
+    const input = text.toLowerCase();
+
+    if (languageCode === "te-IN") {
+
+        if (input.includes("హాస్పిటల్") ||
+            input.includes("ఆసుపత్రి")) {
+            return "Hospital";
+        }
+
+        if (input.includes("బ్యాంక్") ||
+            input.includes("బ్యాంకు")) {
+            return "Bank";
+        }
+
+        if (input.includes("ప్రభుత్వ") ||
+            input.includes("కార్యాలయం")) {
+            return "Government Office";
+        }
+    }
+
+    else if (languageCode === "hi-IN") {
+
+        if (input.includes("अस्पताल") ||
+            input.includes("हॉस्पिटल")) {
+            return "Hospital";
+        }
+
+        if (input.includes("बैंक")) {
+            return "Bank";
+        }
+
+        if (input.includes("सरकारी") ||
+            input.includes("कार्यालय") ||
+            input.includes("दफ्तर")) {
+            return "Government Office";
+        }
+    }
+
+    else {
+
+        if (input.includes("hospital")) {
+            return "Hospital";
+        }
+
+        if (input.includes("bank")) {
+            return "Bank";
+        }
+
+        if (input.includes("government") ||
+            input.includes("office")) {
+            return "Government Office";
+        }
+    }
+
+    return null;
+}
+
+// Extract customer name from speech
+function extractCustomerName(transcript, languageCode) {
+
+    const patterns = [
+        /my name is\s+([a-zA-Z]+(?:\s+[a-zA-Z]+){0,2})/i,
+        /i am\s+([a-zA-Z]+(?:\s+[a-zA-Z]+){0,2})/i,
+
+        /నా పేరు\s+(.+?)(?=\s*(?:నాకు|నేను|హాస్పిటల్|బ్యాంక్|ప్రభుత్వ|టోకెన్|కావాలి|అవసరం|[.,!?।]|$))/,
+
+        /मेरा नाम(?: है)?\s+(.+?)(?=\s*(?:मुझे|मैं|अस्पताल|हॉस्पिटल|बैंक|सरकारी|टोकन|चाहिए|है|[.,!?।]|$))/i
+    ];
+
+    for (const pattern of patterns) {
+
+        const match = transcript.match(pattern);
+
+        if (match && match[1]) {
+
+            let name = match[1]
+                .replace(/[.,!?।]/g, "")
+                .trim();
+
+            name = name.split(/\s+/).slice(0, 3).join(" ");
+
+            if (name.length > 0) {
+                return name;
+            }
+        }
+    }
+
+    return null;
+}
+
+// Process transcript
+async function identifyAndBook(transcript) {
+
+    console.log("Transcript:", transcript);
+
+    const languageCode = detectLanguage(transcript);
+
+    const service = identifyService(transcript, languageCode);
+
+    const customerName = extractCustomerName(
+        transcript,
+        languageCode
+    );
+
+    if (!customerName) {
+
+        document.getElementById("status").innerText =
+            "Please say your name. Example: My name is Pallavi, I need a hospital token.";
+
+        return;
+    }
+
+    if (!service) {
+
+        document.getElementById("status").innerText =
+            "Please mention Hospital, Bank or Government Office.";
+
+        return;
+    }
+
+    await bookToken(service, customerName, languageCode);
+}
+
+// Book token
+async function bookToken(service, customerName, languageCode) {
+
+    document.getElementById("status").innerText =
+        "Booking your token...";
+
+    try {
+
+        const response = await fetch(API_URL + "/api/token", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                customerName: customerName,
+                service: service
+            })
+
+        });
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        const tokenNumber =
+            data.tokenNumber ?? data.token?.tokenNumber;
+
+        if (tokenNumber === undefined || tokenNumber === null) {
+            throw new Error("Token number was not returned by the backend.");
+        }
+
+        document.getElementById("customerName").innerText =
+            customerName;
+
+        document.getElementById("serviceName").innerText =
+            service;
+
+        document.getElementById("tokenNumber").innerText =
+            tokenNumber;
+
+        document.getElementById("result").style.display = "block";
+
+        document.getElementById("status").innerText =
+            "Your token has been booked successfully!";
+
+        const message = getConfirmationMessage(
+            customerName,
+            service,
+            tokenNumber,
+            languageCode
+        );
+
+        document.getElementById("confirmation").innerText = message;
+
+        await speakConfirmation(message, languageCode);
+
+    } catch (error) {
+
+        showError("Token booking failed: " + error.message);
+
+    }
+}
+
+// Confirmation in the detected language
+function getConfirmationMessage(name, service, token, languageCode) {
+
+    if (languageCode === "te-IN") {
+
+        return `${name} గారు, మీ ${service} టోకెన్ నంబర్ ${token}. మీ టోకెన్ విజయవంతంగా బుక్ అయింది.`;
+
+    }
+
+    if (languageCode === "hi-IN") {
+
+        return `${name}, आपका ${service} टोकन नंबर ${token} है। आपका टोकन सफलतापूर्वक बुक हो गया है।`;
+
+    }
+
+    return `${name}, your ${service} token number is ${token}. Your token has been booked successfully.`;
+
+}
+
+// Generate voice using Bulbul
+async function speakConfirmation(message, languageCode) {
+
+    try {
+
+        document.getElementById("status").innerText =
+            "Generating voice confirmation...";
+
+        const response = await fetch(
+            API_URL + "/api/sarvam/speak",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    text: message,
+                    languageCode: languageCode
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+
+        if (!data.audios || !data.audios[0]) {
+            throw new Error("No audio received from Sarvam.");
+        }
+
+        const audioBytes = Uint8Array.from(
+            atob(data.audios[0]),
+            character => character.charCodeAt(0)
+        );
+
+        const audioBlob = new Blob(
+            [audioBytes],
+            { type: "audio/wav" }
+        );
+
+        const audioURL = URL.createObjectURL(audioBlob);
+
+        const audio = new Audio(audioURL);
+
+        audio.onended = () => URL.revokeObjectURL(audioURL);
+
+        await audio.play();
+
+        document.getElementById("status").innerText =
+            "Booking completed. Voice confirmation played.";
+
+    } catch (error) {
+
+        console.error("Voice announcement failed:", error);
+
+        document.getElementById("status").innerText =
+            "Token booked successfully, but voice announcement failed.";
+
+    }
+}
+
+// Display errors
+function showError(message) {
+
+    const status = document.getElementById("status");
+
+    status.innerText = message;
+    status.classList.add("error");
+
+    console.error(message);
+}
+
+</script>
+
+</body>
+</html>

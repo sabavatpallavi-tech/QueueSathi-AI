@@ -1,0 +1,884 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QueueSathi AI - Admin Dashboard</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    visibility: hidden;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #172033;
+}
+
+header {
+    background: linear-gradient(120deg, #155e75, #0f766e);
+    color: white;
+    padding: 24px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 27px;
+}
+
+header p {
+    margin: 7px 0 0;
+}
+
+main {
+    max-width: 1200px;
+    margin: 28px auto;
+    padding: 0 18px;
+}
+
+.panel {
+    background: white;
+    border-radius: 15px;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 16px #0000000c;
+}
+
+h2 {
+    margin-top: 0;
+    color: #155e75;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.stat {
+    padding: 22px;
+    border-radius: 13px;
+    background: #e0f2fe;
+    border-left: 5px solid #0284c7;
+}
+
+.stat:nth-child(2) {
+    background: #dcfce7;
+    border-left-color: #16a34a;
+}
+
+.stat:nth-child(3) {
+    background: #f1f5f9;
+    border-left-color: #64748b;
+}
+
+.stat h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: #475569;
+}
+
+.stat strong {
+    font-size: 32px;
+}
+
+.service-controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+select, input {
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    background: white;
+}
+
+button {
+    border: 0;
+    border-radius: 8px;
+    padding: 12px 17px;
+    background: #155e75;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.call {
+    background: #15803d;
+}
+
+.complete {
+    background: #b45309;
+}
+
+.refresh {
+    background: #475569;
+}
+
+.logout {
+    background: #b91c1c;
+    margin-left: 15px;
+}
+
+.result {
+    margin-top: 16px;
+    background: #e0f2fe;
+    padding: 17px;
+    border-radius: 10px;
+    white-space: pre-wrap;
+    line-height: 1.7;
+}
+
+#message {
+    color: #475569;
+    margin-top: 14px;
+    white-space: pre-wrap;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+th, td {
+    text-align: left;
+    padding: 13px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+    background: #f8fafc;
+    color: #334155;
+}
+
+.status {
+    font-weight: bold;
+}
+
+.WAITING {
+    color: #b45309;
+}
+
+.SERVING {
+    color: #15803d;
+}
+
+.COMPLETED {
+    color: #64748b;
+}
+
+.language-box {
+    margin-top: 18px;
+}
+
+.language-box label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #334155;
+}
+
+@media(max-width: 650px) {
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    table {
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 8px;
+    }
+
+    header {
+        padding: 20px;
+    }
+
+    .service-controls {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    select, input, button {
+        width: 100%;
+    }
+
+    .logout {
+        margin-left: 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>🤖 QueueSathi AI</h1>
+        <p>Smart Queue Management Dashboard</p>
+    </div>
+
+    <div>
+        🟢 Live Queue Management
+        <button class="logout" onclick="logoutAdmin()">
+            Logout
+        </button>
+    </div>
+</header>
+
+<main>
+
+<section class="panel">
+    <h2>📊 Queue Overview</h2>
+
+    <div class="cards">
+        <div class="stat">
+            <h3>Waiting Customers</h3>
+            <strong id="totalWaiting">0</strong>
+        </div>
+
+        <div class="stat">
+            <h3>Currently Serving</h3>
+            <strong id="totalServing">0</strong>
+        </div>
+
+        <div class="stat">
+            <h3>Completed Customers</h3>
+            <strong id="totalCompleted">0</strong>
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>🎫 Manage Service Queue</h2>
+
+    <div class="service-controls">
+        <select id="service">
+            <option value="Bank">🏦 Bank</option>
+            <option value="Hospital">🏥 Hospital</option>
+            <option value="Government Office">🏢 Government Office</option>
+        </select>
+
+        <button class="call" onclick="callNext()">
+            📢 Call Next
+        </button>
+
+        <button class="refresh" onclick="loadDashboard()">
+            ↻ Refresh
+        </button>
+    </div>
+
+    <div class="language-box">
+        <label for="announcementLanguage">
+            🔊 Announcement Language
+        </label>
+
+        <select id="announcementLanguage">
+            <option value="en-IN">English</option>
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+        </select>
+    </div>
+
+    <div id="currentServing" class="result">
+        Loading current serving customer...
+    </div>
+
+    <div id="message"></div>
+</section>
+
+<section class="panel">
+    <h2>👥 Customer Queue</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Token</th>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody id="queueTable">
+            <tr>
+                <td colspan="5">Loading queue...</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <h2>🔍 Track Customer Token</h2>
+
+    <div class="service-controls">
+        <input
+            type="number"
+            id="trackToken"
+            placeholder="Enter token number"
+        >
+
+        <button onclick="trackCustomer()">
+            Track Token
+        </button>
+    </div>
+
+    <div id="trackingResult"></div>
+</section>
+
+</main>
+
+<script>
+
+const API_URL = "http://127.0.0.1:8080";
+
+const serviceSelect = document.getElementById("service");
+
+// ===================================
+// ADMIN SESSION VERIFICATION
+// ===================================
+
+async function checkAdminSession() {
+
+    try {
+
+        const response = await fetch(
+            API_URL + "/api/admin/check",
+            {
+                method: "GET",
+                credentials: "include"
+            }
+        );
+
+        if (!response.ok) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        document.body.style.visibility = "visible";
+
+        return true;
+
+    } catch (error) {
+
+        console.error("Session verification error:", error);
+
+        window.location.replace("login.html");
+        return false;
+
+    }
+}
+
+// ===================================
+// ADMIN LOGOUT
+// ===================================
+
+async function logoutAdmin() {
+
+    try {
+
+        await fetch(
+            API_URL + "/api/admin/logout",
+            {
+                method: "POST",
+                credentials: "include"
+            }
+        );
+
+    } catch (error) {
+
+        console.error("Logout error:", error);
+
+    }
+
+    window.location.replace("login.html");
+}
+
+// ===================================
+// COMMON API FUNCTION
+// ===================================
+
+async function api(url, options = {}) {
+
+    const response = await fetch(API_URL + url, {
+
+        ...options,
+
+        credentials: "include"
+
+    });
+
+    let data = {};
+
+    try {
+        data = await response.json();
+    } catch (error) {
+        data = {};
+    }
+
+    if (response.status === 401 || response.status === 403) {
+
+        window.location.replace("login.html");
+
+        throw new Error("Admin session expired. Please login again.");
+
+    }
+
+    if (!response.ok) {
+
+        throw new Error(data.message || "Request failed");
+
+    }
+
+    return data;
+}
+
+// ===================================
+// LOAD DASHBOARD SUMMARY
+// ===================================
+
+async function loadDashboard() {
+
+    try {
+
+        const summary = await api("/api/queue/summary");
+
+        document.getElementById("totalWaiting").textContent =
+            summary.totalWaiting;
+
+        document.getElementById("totalServing").textContent =
+            summary.totalServing;
+
+        document.getElementById("totalCompleted").textContent =
+            summary.totalCompleted;
+
+        await loadServiceQueue();
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            "Dashboard error: " + error.message;
+
+    }
+}
+
+// ===================================
+// LOAD SELECTED SERVICE QUEUE
+// ===================================
+
+async function loadServiceQueue() {
+
+    const service = serviceSelect.value;
+
+    const encodedService = encodeURIComponent(service);
+
+    try {
+
+        const data = await api(
+            "/api/service/" + encodedService + "/queue"
+        );
+
+        const serving = await api(
+            "/api/service/" + encodedService + "/serving"
+        );
+
+        document.getElementById("currentServing").textContent =
+
+            serving.tokenNumber
+
+            ? "🟢 Now serving: Token " +
+              serving.tokenNumber +
+              " | " + serving.customerName
+
+            : "No customer is currently being served.";
+
+        const table = document.getElementById("queueTable");
+
+        table.innerHTML = "";
+
+        if (!data.tokens || data.tokens.length === 0) {
+
+            table.innerHTML =
+                '<tr><td colspan="5">No customers in this queue.</td></tr>';
+
+            return;
+        }
+
+        data.tokens.forEach(token => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                token.tokenNumber,
+                token.customerName,
+                token.service,
+                token.status
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                if (index === 3) {
+                    cell.className = "status " + token.status;
+                }
+
+                row.appendChild(cell);
+
+            });
+
+            const actionCell = document.createElement("td");
+
+            if (token.status === "SERVING") {
+
+                const completeButton =
+                    document.createElement("button");
+
+                completeButton.className = "complete";
+                completeButton.textContent = "Complete";
+
+                completeButton.onclick = () =>
+                    completeToken(token.tokenNumber);
+
+                actionCell.appendChild(completeButton);
+
+            } else {
+
+                actionCell.textContent = "-";
+
+            }
+
+            row.appendChild(actionCell);
+
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            "Queue error: " + error.message;
+
+    }
+}
+
+// ===================================
+// CREATE MULTILINGUAL ANNOUNCEMENT
+// ===================================
+
+function createAnnouncement(data, languageCode) {
+
+    const token = data.tokenNumber;
+    const name = data.customerName;
+
+    const serviceNames = {
+
+        "Bank": {
+            "en-IN": "Bank",
+            "te-IN": "బ్యాంకు",
+            "hi-IN": "बैंक"
+        },
+
+        "Hospital": {
+            "en-IN": "Hospital",
+            "te-IN": "ఆసుపత్రి",
+            "hi-IN": "अस्पताल"
+        },
+
+        "Government Office": {
+            "en-IN": "Government Office",
+            "te-IN": "ప్రభుత్వ కార్యాలయం",
+            "hi-IN": "सरकारी कार्यालय"
+        }
+
+    };
+
+    const service =
+        serviceNames[data.service]?.[languageCode] || data.service;
+
+    if (languageCode === "te-IN") {
+
+        return "టోకెన్ నంబర్ " + token +
+            ". " + name +
+            ". దయచేసి " + service +
+            " కౌంటర్‌కు వెళ్లండి.";
+
+    }
+
+    if (languageCode === "hi-IN") {
+
+        return "टोकन नंबर " + token +
+            "। " + name +
+            "। कृपया " + service +
+            " काउंटर पर जाएँ।";
+
+    }
+
+    return "Token number " + token +
+        ". " + name +
+        ". Please proceed to the " +
+        service + " counter.";
+
+}
+
+// ===================================
+// CALL NEXT CUSTOMER
+// ===================================
+
+async function callNext() {
+
+    const service = serviceSelect.value;
+
+    const button = document.querySelector(".call");
+
+    const languageCode =
+        document.getElementById("announcementLanguage").value;
+
+    button.disabled = true;
+
+    document.getElementById("message").textContent =
+        "Calling next customer...";
+
+    try {
+
+        const data = await api(
+
+            "/api/service/" +
+            encodeURIComponent(service) +
+            "/next",
+
+            {
+                method: "POST"
+            }
+
+        );
+
+        const announcement =
+            createAnnouncement(data, languageCode);
+
+        document.getElementById("message").textContent =
+
+            data.message +
+            "\nToken: " + data.tokenNumber +
+            "\nAnnouncement language: " + languageCode;
+
+        await announce(announcement, languageCode);
+
+        await loadDashboard();
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            error.message;
+
+        await loadDashboard();
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+// ===================================
+// SARVAM BULBUL VOICE ANNOUNCEMENT
+// ===================================
+
+async function announce(text, languageCode) {
+
+    try {
+
+        const response = await fetch(
+
+            API_URL + "/api/sarvam/speak",
+
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    text: text,
+                    languageCode: languageCode
+                })
+
+            }
+
+        );
+
+        if (!response.ok) {
+            throw new Error("Voice announcement failed");
+        }
+
+        const data = await response.json();
+
+        if (!data.audios || !data.audios[0]) {
+            throw new Error("No announcement audio received");
+        }
+
+        const bytes = Uint8Array.from(
+            atob(data.audios[0]),
+            character => character.charCodeAt(0)
+        );
+
+        const blob = new Blob(
+            [bytes],
+            { type: "audio/wav" }
+        );
+
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(audioUrl);
+
+        audio.onended = () => {
+            URL.revokeObjectURL(audioUrl);
+        };
+
+        await audio.play();
+
+    } catch (error) {
+
+        document.getElementById("message").textContent +=
+            "\nVoice announcement error: " + error.message;
+
+    }
+
+}
+
+// ===================================
+// COMPLETE SERVING TOKEN
+// ===================================
+
+async function completeToken(tokenNumber) {
+
+    try {
+
+        const data = await api(
+
+            "/api/token/" + tokenNumber + "/complete",
+
+            {
+                method: "PUT"
+            }
+
+        );
+
+        document.getElementById("message").textContent =
+            data.message + " Token " + tokenNumber;
+
+        await loadDashboard();
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            error.message;
+
+    }
+
+}
+
+// ===================================
+// TRACK CUSTOMER TOKEN
+// ===================================
+
+async function trackCustomer() {
+
+    const tokenNumber =
+        document.getElementById("trackToken").value;
+
+    if (!tokenNumber) {
+        alert("Please enter a token number.");
+        return;
+    }
+
+    const result =
+        document.getElementById("trackingResult");
+
+    result.textContent = "Loading token details...";
+
+    try {
+
+        const data = await api(
+            "/api/token/" + tokenNumber + "/position"
+        );
+
+        result.className = "result";
+
+        result.textContent =
+
+            "Token: " + data.tokenNumber +
+            "\nCustomer: " + data.customerName +
+            "\nService: " + data.service +
+            "\nStatus: " + data.status +
+            "\nPeople Ahead: " + data.peopleAhead +
+            "\nEstimated Wait: " +
+            data.estimatedWaitingTime +
+            " minutes\n" + data.message;
+
+    } catch (error) {
+
+        result.className = "result";
+        result.textContent = error.message;
+
+    }
+
+}
+
+// ===================================
+// SERVICE SELECTION
+// ===================================
+
+serviceSelect.addEventListener("change", loadDashboard);
+
+// ===================================
+// INITIALIZE AFTER AUTHENTICATION
+// ===================================
+
+checkAdminSession().then(isAuthenticated => {
+
+    if (isAuthenticated) {
+
+        loadDashboard();
+
+        setInterval(loadDashboard, 5000);
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
+```

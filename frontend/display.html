@@ -1,0 +1,293 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QueueSathi AI - Customer Display</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: white;
+    min-height: 100vh;
+}
+
+header {
+    background: #155e75;
+    padding: 25px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 32px;
+}
+
+header p {
+    margin: 8px 0 0;
+    color: #cffafe;
+}
+
+main {
+    max-width: 1300px;
+    margin: 35px auto;
+    padding: 20px;
+}
+
+.heading {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 30px;
+    color: #67e8f9;
+}
+
+.service-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.service-card {
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 18px;
+    padding: 28px 15px;
+    text-align: center;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.service-name {
+    font-size: 24px;
+    color: #cbd5e1;
+    margin-bottom: 25px;
+}
+
+.token-label {
+    color: #94a3b8;
+    font-size: 17px;
+}
+
+.token-number {
+    font-size: 65px;
+    font-weight: bold;
+    color: #4ade80;
+    margin: 15px 0;
+}
+
+.customer-name {
+    font-size: 20px;
+    color: #e2e8f0;
+    overflow-wrap: anywhere;
+}
+
+.waiting {
+    margin-top: 22px;
+    color: #fbbf24;
+    font-size: 18px;
+}
+
+.empty {
+    color: #94a3b8;
+    font-size: 23px;
+    margin: 25px 0;
+}
+
+.footer {
+    text-align: center;
+    color: #94a3b8;
+    margin: 40px 0 20px;
+    font-size: 15px;
+}
+
+#lastUpdated {
+    color: #67e8f9;
+}
+
+@media(max-width: 800px) {
+    .service-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .token-number {
+        font-size: 55px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🤖 QueueSathi AI</h1>
+    <p>Smart Queue Management System</p>
+</header>
+
+<main>
+
+    <div class="heading">
+        NOW SERVING
+    </div>
+
+    <div class="service-grid">
+
+        <div class="service-card">
+            <div class="service-name">🏦 BANK</div>
+            <div class="token-label">Currently Serving</div>
+            <div class="token-number" id="bankToken">---</div>
+            <div class="customer-name" id="bankCustomer">
+                Waiting for customer
+            </div>
+            <div class="waiting" id="bankWaiting">
+                Loading...
+            </div>
+        </div>
+
+        <div class="service-card">
+            <div class="service-name">🏥 HOSPITAL</div>
+            <div class="token-label">Currently Serving</div>
+            <div class="token-number" id="hospitalToken">---</div>
+            <div class="customer-name" id="hospitalCustomer">
+                Waiting for customer
+            </div>
+            <div class="waiting" id="hospitalWaiting">
+                Loading...
+            </div>
+        </div>
+
+        <div class="service-card">
+            <div class="service-name">🏢 GOVERNMENT OFFICE</div>
+            <div class="token-label">Currently Serving</div>
+            <div class="token-number" id="governmentToken">---</div>
+            <div class="customer-name" id="governmentCustomer">
+                Waiting for customer
+            </div>
+            <div class="waiting" id="governmentWaiting">
+                Loading...
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>Thank you for using QueueSathi AI</p>
+        <p>Last Updated: <span id="lastUpdated">--</span></p>
+        <p>🟢 Live Queue Updates</p>
+    </div>
+
+</main>
+
+<script>
+
+const API_URL = "http://localhost:8080";
+
+async function api(url) {
+
+    const response = await fetch(API_URL + url);
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || "Request failed");
+    }
+
+    return data;
+}
+
+async function loadService(service, prefix) {
+
+    try {
+
+        const encodedService = encodeURIComponent(service);
+
+        const serving = await api(
+            "/api/service/" + encodedService + "/serving"
+        );
+
+        const queue = await api(
+            "/api/service/" + encodedService + "/queue"
+        );
+
+        const tokenElement =
+            document.getElementById(prefix + "Token");
+
+        const customerElement =
+            document.getElementById(prefix + "Customer");
+
+        const waitingElement =
+            document.getElementById(prefix + "Waiting");
+
+        if (serving.tokenNumber) {
+
+            tokenElement.textContent =
+                serving.tokenNumber;
+
+            customerElement.textContent =
+                serving.customerName;
+
+        } else {
+
+            tokenElement.textContent = "---";
+
+            customerElement.textContent =
+                "No customer currently serving";
+        }
+
+        const waitingCount = queue.tokens
+            ? queue.tokens.filter(
+                token => token.status === "WAITING"
+            ).length
+            : 0;
+
+        waitingElement.textContent =
+            "Waiting Customers: " + waitingCount;
+
+    } catch (error) {
+
+        document.getElementById(prefix + "Token").textContent =
+            "Error";
+
+        document.getElementById(prefix + "Customer").textContent =
+            error.message;
+
+        document.getElementById(prefix + "Waiting").textContent =
+            "Unable to load queue";
+    }
+}
+
+async function loadDisplay() {
+
+    await Promise.all([
+
+        loadService("Bank", "bank"),
+
+        loadService("Hospital", "hospital"),
+
+        loadService("Government Office", "government")
+
+    ]);
+
+    document.getElementById("lastUpdated").textContent =
+        new Date().toLocaleTimeString("en-IN");
+}
+
+// Initial load
+loadDisplay();
+
+// Refresh every 5 seconds
+setInterval(loadDisplay, 5000);
+
+</script>
+
+</body>
+</html>
+```

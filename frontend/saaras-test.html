@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saaras Speech Test</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5fa;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .container {
+            background: white;
+            max-width: 500px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        input, button {
+            margin: 15px;
+            padding: 12px;
+        }
+
+        button {
+            background: #2457d6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #eef2ff;
+            min-height: 50px;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>🎙️ Saaras v4 Speech-to-Text</h2>
+        <p>Upload a short audio recording.</p>
+
+        <input type="file" id="audioFile" accept="audio/*">
+
+        <br>
+
+        <button onclick="transcribeAudio()">
+            Convert Speech to Text
+        </button>
+
+        <h3>Transcription Result</h3>
+        <div id="result">Your converted text will appear here.</div>
+    </div>
+
+    <script>
+        async function transcribeAudio() {
+            const fileInput = document.getElementById("audioFile");
+            const result = document.getElementById("result");
+
+            if (!fileInput.files.length) {
+                result.innerText = "Please select an audio file first.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            result.innerText = "Processing audio... Please wait.";
+
+            try {
+                const response = await fetch(
+                    "http://localhost:8080/api/sarvam/transcribe",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || JSON.stringify(data));
+                }
+
+                result.innerText =
+                    data.transcript || JSON.stringify(data);
+
+            } catch (error) {
+                result.innerText = "Error: " + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
