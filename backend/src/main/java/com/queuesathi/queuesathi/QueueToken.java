@@ -22,7 +22,11 @@ public class QueueToken {
     public QueueToken() {
     }
 
-    public QueueToken(int tokenNumber, String customerName, String service) {
+    public QueueToken(
+            int tokenNumber,
+            String customerName,
+            String service) {
+
         this.tokenNumber = tokenNumber;
         this.customerName = customerName;
         this.service = service;
